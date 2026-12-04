@@ -162,7 +162,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
           <h3 class="bad">Ends your run</h3>
           <p>Pits, spikes, the <b>sides</b> of crates, beetles and bats. Hanging spiked logs too: <b>run under them, don't jump</b>.</p>
           <h3 class="ok">Safe</h3>
-          <p>The <b>tops</b> of crates and the wooden planks. You can stand and run on them.</p>
+          <p>The <b>tops</b> of crates and the wooden planks. You can land on them, run along them and drop off the end. Running into the <b>side</b> of a crate ends your run.</p>
           <h3>Score</h3>
           <p>Your score is the <b>metres</b> you run. Each loop of the level is faster and busier.</p>
         </div>
@@ -175,7 +175,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-4";
+var SITE_VERSION = "2026-12-04-5";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -547,7 +547,7 @@ function step(dt) {
     /* hazards */
     var bx0 = p.x - PHW, bx1 = p.x + PHW, by0 = p.y + 1, by1 = p.y + PH - 1, dead = false, i2;
     if (p.y < -10) dead = true;
-    for (i2 = 0; i2 < crates.length && !dead; i2++) { var cr = crates[i2]; if (bx1 > cr.x0 && bx0 < cr.x1 && p.y < cr.top - 0.01 && by1 > 0) dead = true; }
+    for (i2 = 0; i2 < crates.length && !dead; i2++) { var cr = crates[i2]; if (p.x + 3 > cr.x0 && p.x - 3 < cr.x1 && p.y < cr.top - 0.01 && by1 > 0) dead = true; /* same span as the feet, so running off the far end is safe */ }
     for (i2 = 0; i2 < spikes.length && !dead; i2++) { var sk = spikes[i2]; if (overlap(bx0, by0, bx1, by1, sk.x0 + 2, 0, sk.x1 - 2, 6)) dead = true; }
     for (i2 = 0; i2 < beams.length && !dead; i2++) { var bm = beams[i2]; if (overlap(bx0, by0, bx1, by1, bm.x0 + 1, bm.c, bm.x1 - 1, bm.c + 9)) dead = true; }
     for (i2 = 0; i2 < walkers.length; i2++) {
