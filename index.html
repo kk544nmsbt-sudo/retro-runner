@@ -74,6 +74,11 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 .how b{color:var(--yel)}.how .bad{color:#ff8a80}.how .ok{color:#7be0a0}
 .how .note{color:#a6e0ff;font-size:.92em}
 #how .card,#select .card{background:#1a1423;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.boards{max-height:calc(100vh - 9em);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:.7em}
+.tbl li{padding:.1em .4em}
+.tbl .off{color:#8f8fa3;font-size:.9em;text-align:center;padding:.2em}
+.ci{display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;text-align:center;font-size:.75em;color:#1a1423;border-radius:50%;flex:none;align-self:center}
+.ci.chip{background:#f4c542}.ci.rich{background:#2fb5a8}.ci.robbo{background:#f08a24}
 @media (max-height:460px){.how{font-size:.82em;line-height:1.3}.how p{margin:0 0 .45em}.panel{padding-top:calc(var(--sat) + 2.6em)}}
 @media (max-height:340px){.card{padding:.7em 1em;gap:.6em 1.4em}.col{gap:.5em}}
 </style>
@@ -96,7 +101,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
       <div class="sub" id="bestLine"></div>
     </div>
     <div class="col">
-      <div class="tbl" id="tblTitle"></div>
+      <div class="boards ui"><div class="tbl" id="worldTitle"></div><div class="tbl" id="tblTitle"></div></div>
       <div class="links ui">
         <button id="share" type="button">Share</button>
         <a id="openb" href="https://kk544nmsbt-sudo.github.io/retro-runner/" target="_blank" rel="noopener">Open in browser</a>
@@ -124,7 +129,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
       <div class="links ui"><button id="changeBtn" type="button">Change player</button></div>
     </div>
     <div class="col">
-      <div class="tbl" id="tblOver"></div>
+      <div class="boards ui"><div class="tbl" id="worldOver"></div><div class="tbl" id="tblOver"></div></div>
       <div class="links ui"><button id="challenge" type="button">Challenge a friend</button></div>
       <div id="status2" aria-live="polite"></div>
     </div>
@@ -170,7 +175,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-3";
+var SITE_VERSION = "2026-12-04-4";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -469,7 +474,7 @@ function reset() {
   pits = []; crates = []; spikes = []; beams = []; plats = []; walkers = []; flyers = []; parts = []; secs = [];
   cursor = 12 * TILE; secIdx = 0; genLoop = 0;
   P_ = { x: 0, y: 0, vy: 0, grounded: true, coy: 0, buf: 0, jt: 0, cut: true, anim: 0, wasAir: false, deadT: 0 };
-  G.loop = 0; G.speed = BASE_SPEED; G.target = BASE_SPEED; G.dist = 0; lastMilestone = 0; shake = 0;
+  G.runT = 0; G.loop = 0; G.speed = BASE_SPEED; G.target = BASE_SPEED; G.dist = 0; lastMilestone = 0; shake = 0;
   camX = 0; input.held = false; input.count = 0; input.pressAt = -9;
   ensureLevel();
 }
@@ -514,7 +519,7 @@ function step(dt) {
   if (G.state === 'play') {
     var acc = 60 * dt, d = G.target - G.speed;
     G.speed += Math.max(-acc, Math.min(acc, d));
-    p.x += G.speed * dt;
+    p.x += G.speed * dt; G.runT += dt;
     p.buf -= dt;
     if (p.grounded) p.coy = COYOTE; else p.coy -= dt;
     if (p.buf > 0 && p.coy > 0) {
@@ -690,7 +695,7 @@ function drawScene() {
 function showBanner(html) { var b = $('banner'); b.innerHTML = html; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function renderTable(el, list, hi) {
   el.textContent = '';
-  var h = document.createElement('h3'); h.textContent = 'Top 5'; el.appendChild(h);
+  var h = document.createElement('h3'); h.textContent = 'Your best'; el.appendChild(h);
   var ol = document.createElement('ol');
   for (var i = 0; i < Scores.MAX; i++) {
     var li = document.createElement('li'), e = list[i];
@@ -712,7 +717,9 @@ function refreshBest(list) {
   $('bestTag').textContent = b > 0 ? 'BEST ' + b + ' m' : '';
 }
 function loadTitle() {
+  renderWorld($('worldTitle'), World.last());
   Scores.load().then(function (l) { renderTable($('tblTitle'), l); refreshBest(l); });
+  World.load().then(function (l) { renderWorld($('worldTitle'), l); }, function () { renderWorld($('worldTitle'), null); });
 }
 function parseChallenge() {
   try {
@@ -721,20 +728,75 @@ function parseChallenge() {
   } catch (e) {}
 }
 var pendingEntry = null, savedT = 0, overList = [], overAt = 0;
+/* ---------- shared online board (Supabase) ---------- */
+var World = (function () {
+  var URL = 'https://wkslyghlgogoyyvzbbyo.supabase.co/rest/v1/scores', KEY = 'sb_publishable_L9HnuwrdpOUqkeB8oSMAmg_AYxYUBwU', MAX = 10;
+  function req(method, qs, body) {
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
+    return fetch(URL + qs, { method: method, headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+      .then(function (r) { clearTimeout(to); if (!r.ok) throw new Error('http ' + r.status); return method === 'GET' ? r.json() : null; },
+            function (e) { clearTimeout(to); throw e; });
+  }
+  var last = null;
+  return {
+    MAX: MAX,
+    last: function () { return last; },
+    load: function () {
+      return req('GET', '?select=name,character,metres&order=metres.desc&limit=' + MAX).then(function (a) {
+        last = (Array.isArray(a) ? a : []).filter(function (e) { return e && typeof e.metres === 'number'; }); return last;
+      }, function (e) { last = null; throw e; });
+    },
+    submit: function (name, character, metres) { return req('POST', '', { name: name, character: character, metres: metres }); },
+    qualifies: function (list, m) { return !!list && m > 0 && (list.length < MAX || m > list[list.length - 1].metres); }
+  };
+})();
+var RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'twat', 'wank', 'bitch', 'bastard', 'dick', 'cock', 'prick', 'piss', 'arse', 'ass', 'slag', 'slut', 'whore', 'tosser', 'bollock', 'nigg', 'fag', 'retard', 'spaz', 'paki', 'nazi', 'hitler', 'rape', 'porn', 'tits', 'pussy', 'knob', 'bellend', 'minge', 'muff', 'sex'];
+function isRude(n) {
+  var t = String(n).toLowerCase().replace(/0/g, 'o').replace(/1|!/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
+  for (var i = 0; i < RUDE.length; i++) if (t.indexOf(RUDE[i]) >= 0) return true;
+  return false;
+}
+/* the most a real run could cover in the time it took (top speed all the way, plus a margin) */
+function believable(m, secs) { return m >= 1 && m <= 100000 && m <= Math.ceil(secs * MAX_SPEED / TILE * 1.05) + 5; }
+function renderWorld(el, list, hiName, hiM) {
+  el.textContent = '';
+  var h = document.createElement('h3'); h.textContent = 'World top 10'; el.appendChild(h);
+  if (!list) { var o = document.createElement('div'); o.className = 'off'; o.textContent = 'Online board unavailable'; el.appendChild(o); return; }
+  var ol = document.createElement('ol'), done = false;
+  for (var i = 0; i < World.MAX; i++) {
+    var e = list[i], li = document.createElement('li');
+    var rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = (i + 1) + '.';
+    var ci = document.createElement('span'), nm = document.createElement('span'), mm = document.createElement('span');
+    nm.className = 'nm'; mm.className = 'mm';
+    if (e) {
+      var cid = charById(e.character).id; ci.className = 'ci ' + cid; ci.textContent = charById(cid).name.charAt(0);
+      nm.textContent = e.name; mm.textContent = e.metres + ' m';
+      if (!done && hiName && e.name === hiName && e.metres === hiM) { li.className = 'me'; done = true; }
+    } else { li.className = 'empty'; nm.textContent = '-'; ci.className = 'ci'; }
+    li.appendChild(rk); li.appendChild(ci); li.appendChild(nm); li.appendChild(mm); ol.appendChild(li);
+  }
+  el.appendChild(ol);
+}
 function showOver() {
   G.overShown = true; overAt = performance.now();
-  var m = G.final, prevBest = bestM, isBest = m > prevBest;
+  var m = G.final, prevBest = bestM, isBest = m > prevBest, okRun = believable(m, G.runT || 0);
   if (isBest) { store.set('chipdash.best', String(m)); }
   $('finalM').textContent = m + ' m';
   $('finalBest').textContent = isBest && m > 0 ? 'NEW BEST!' : 'BEST: ' + Math.max(m, prevBest) + ' m';
-  Scores.load().then(function (list) {
+  pendingEntry = null;
+  $('nameBox').classList.add('hidden');
+  renderWorld($('worldOver'), World.last());
+  var wl = World.load().then(function (l) { return l; }, function () { return null; });
+  Promise.all([Scores.load(), wl]).then(function (r) {
+    var list = r[0], world = r[1];
     overList = list; savedT = 0;
-    var q = Scores.qualifies(list, m);
-    pendingEntry = q ? { m: m } : null;
-    $('nameBox').classList.toggle('hidden', !q);
-    $('nbMsg').textContent = list.length && m > list[0].m ? 'New top score!' : 'You made the top 5!';
-    if (q) $('nameIn').value = cleanName(store.get('chipdash.name.' + curChar, '')) || charById(curChar).name;
+    var qL = Scores.qualifies(list, m), qW = okRun && World.qualifies(world, m);
+    pendingEntry = (qL || qW) ? { m: m, local: qL, world: qW } : null;
+    $('nameBox').classList.toggle('hidden', !pendingEntry);
+    $('nbMsg').textContent = qW ? (world.length && m > world[0].metres ? 'New world record!' : 'You made the world top 10!') : (list.length && m > list[0].m ? 'New top score!' : 'You made your top 5!');
+    if (pendingEntry) $('nameIn').value = cleanName(store.get('chipdash.name.' + curChar, '')) || charById(curChar).name;
     renderTable($('tblOver'), list);
+    renderWorld($('worldOver'), world);
     refreshBest(list);
     if (isBest) { bestM = m; }
   });
@@ -746,11 +808,18 @@ function showOver() {
 }
 function saveScore() {
   if (!pendingEntry) return Promise.resolve();
-  var n = cleanName($('nameIn').value) || 'Player', e = { n: n, m: pendingEntry.m, t: Date.now(), c: curChar };
+  var n = cleanName($('nameIn').value) || charById(curChar).name;
+  if (isRude(n)) { $('nbMsg').textContent = 'Please pick another name'; $('nameIn').value = ''; return Promise.reject('rude'); }
+  var pe = pendingEntry, e = { n: n, m: pe.m, t: Date.now(), c: curChar };
   store.set('chipdash.name', n); store.set('chipdash.name.' + curChar, n); pendingEntry = null; savedT = e.t;
   $('nameBox').classList.add('hidden');
   if ($('nameIn') === document.activeElement) $('nameIn').blur();
-  return Scores.submit(e).then(function (list) { overList = list; renderTable($('tblOver'), list, e.t); refreshBest(list); });
+  if (pe.world) {
+    World.submit(n, curChar, pe.m).then(function () { return World.load(); })
+      .then(function (l) { renderWorld($('worldOver'), l, n, pe.m); }, function () { $('status2').textContent = 'Online board unavailable'; });
+  }
+  var p = pe.local ? Scores.submit(e) : Scores.load();
+  return p.then(function (list) { overList = list; renderTable($('tblOver'), list, pe.local ? e.t : 0); refreshBest(list); });
 }
 function startGame() {
   audioInit(); SFX.click();
@@ -811,7 +880,7 @@ function showHow() { $('how').classList.remove('hidden'); }
 function closeHow() { $('how').classList.add('hidden'); store.set('chipdash.seen', '1'); }
 function runAgain() {
   if (performance.now() - overAt < 450) return;
-  saveScore().then(startGame);
+  saveScore().then(startGame, function () {});
 }
 var shareBusy = false;
 function shareLink(url, text, statusEl) {
