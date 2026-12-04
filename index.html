@@ -170,7 +170,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-2";
+var SITE_VERSION = "2026-12-04-3";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -328,6 +328,7 @@ function drawPlayerOn(c, id, cx, fy, fr, air, tm) {
   if (!ch.img) { c.drawImage(air ? SPR.jump : SPR.run[fr % 4], cx - 6, fy - 16); return; }
   c.drawImage(air ? SPR.bodyJump : SPR.bodyRun[fr % 4], cx - 6, fy - 9);
   var bob = air ? 0 : ((fr % 2) ? 1 : 0);
+  var HEAD_H = 19, HEAD_W = Math.round(HEAD_H * ch.img.naturalWidth / ch.img.naturalHeight);
   c.save();
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.translate(cx, fy - 7 - bob);
