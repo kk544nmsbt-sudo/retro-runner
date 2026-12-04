@@ -62,6 +62,19 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 #status{min-height:1.2em;font-size:.9em;color:var(--teal)}
 #bestTag,#bestLine,#finalBest,#finalM,#dist,.tbl li .mm,.chal{text-transform:none}
 .tbl li .nm{text-transform:uppercase}
+.cards{display:flex;gap:1em;justify-content:center;flex-wrap:nowrap}
+.pc{font:inherit;color:var(--cream);background:rgba(255,255,255,.07);border:.25em solid #5c5c75;padding:.6em .8em .5em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.4em;touch-action:manipulation;text-transform:uppercase;letter-spacing:.08em;min-width:0}
+.pc canvas{display:block;width:calc(var(--u)*8);height:calc(var(--u)*8);image-rendering:auto;position:static}
+.pc.sel{border-color:var(--yel);background:rgba(244,197,66,.18)}
+.pc:active{transform:translateY(.2em)}
+.pc small{font-size:.8em;color:#a6e0ff;text-transform:none;letter-spacing:.02em}
+.how{text-align:left;font-size:.95em;line-height:1.4;max-width:46em;text-transform:none;letter-spacing:.02em}
+.how h3{margin:0 0 .3em;color:var(--yel);text-transform:uppercase;font-size:1.05em;letter-spacing:.08em}
+.how p{margin:0 0 .7em}
+.how b{color:var(--yel)}.how .bad{color:#ff8a80}.how .ok{color:#7be0a0}
+.how .note{color:#a6e0ff;font-size:.92em}
+#how .card,#select .card{background:#1a1423;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@media (max-height:460px){.how{font-size:.82em;line-height:1.3}.how p{margin:0 0 .45em}.panel{padding-top:calc(var(--sat) + 2.6em)}}
 @media (max-height:340px){.card{padding:.7em 1em;gap:.6em 1.4em}.col{gap:.5em}}
 </style>
 </head>
@@ -79,6 +92,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
       <div class="sub">Tap to hop<br>Hold to leap</div>
       <div id="chal" class="chal hidden"></div>
       <button id="play" class="btn ui" type="button">Play</button>
+      <div class="links ui"><button id="howBtn" type="button">How to play</button></div>
       <div class="sub" id="bestLine"></div>
     </div>
     <div class="col">
@@ -98,6 +112,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
       <h2>Run over</h2>
       <div class="big" id="finalM">0 m</div>
       <div class="sub" id="finalBest"></div>
+      <div class="sub" id="asLine"></div>
       <div id="nameBox" class="col hidden">
         <div class="newbest" id="nbMsg">New high score!</div>
         <div id="nameRow">
@@ -106,6 +121,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
         </div>
       </div>
       <button id="again" class="btn ui" type="button">Run again</button>
+      <div class="links ui"><button id="changeBtn" type="button">Change player</button></div>
     </div>
     <div class="col">
       <div class="tbl" id="tblOver"></div>
@@ -115,10 +131,46 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
   </div>
 </div>
 
+<div id="select" class="panel hidden">
+  <div class="card ui">
+    <div class="col">
+      <h2>Choose your runner</h2>
+      <div class="cards" id="cards"></div>
+      <div class="links ui"><button id="selBack" type="button">Back</button><button id="selHow" type="button">How to play</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="how" class="panel hidden">
+  <div class="card ui">
+    <div class="col how">
+      <h2 style="align-self:center">How to play</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:.8em 2em;justify-content:center">
+        <div style="flex:1 1 15em">
+          <h3>Controls</h3>
+          <p><b>Tap</b> the screen to hop. <b>Hold</b> it to jump higher. You run by yourself, you only jump.</p>
+          <p>On a computer: <b>Space</b>, <b>Up</b> or <b>W</b> to jump, <b>M</b> to mute.</p>
+          <p>The <b>&#9834;</b> button, top right, mutes the sound.</p>
+          <p class="note">Landscape (phone on its side) is best. No sound? Check the ringer switch isn't on silent and the volume is up. The game asks iOS to play through the silent switch, but some iPhones may still mute it.</p>
+        </div>
+        <div style="flex:1 1 15em">
+          <h3 class="bad">Ends your run</h3>
+          <p>Pits, spikes, the <b>sides</b> of crates, beetles and bats. Hanging spiked logs too: <b>run under them, don't jump</b>.</p>
+          <h3 class="ok">Safe</h3>
+          <p>The <b>tops</b> of crates and the wooden planks. You can stand and run on them.</p>
+          <h3>Score</h3>
+          <p>Your score is the <b>metres</b> you run. Each loop of the level is faster and busier.</p>
+        </div>
+      </div>
+      <button id="howOk" class="btn ui" type="button" style="align-self:center">Got it</button>
+    </div>
+  </div>
+</div>
+
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-1";
+var SITE_VERSION = "2026-12-04-2";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -131,7 +183,7 @@ var store = {
 };
 var TILE = 16, MINW = 230, MINH = 150;
 var cv = $('c'), ctx = cv.getContext('2d', { alpha: false });
-var W = 320, H = 180, S = 4, groundY = 140, PX = 60;
+var W = 320, H = 180, S = 4, K = 4, groundY = 140, PX = 60;
 var G = { state: 'title', paused: false };
 
 /* ---------- scores (local now; swap the backend later for an online table) ---------- */
@@ -206,8 +258,10 @@ var LEGS = {
   j: ["..KBBKKBBK..", ".KddK..KBBK..", ".KKKK..KddK..", "......KKKK.."]
 };
 function mk(l) { return makeSprite(HEAD.concat(LEGS[l])); }
+function mkBody(l) { return makeSprite(HEAD.slice(7).concat(LEGS[l])); }
 var SPR = {
   run: [mk('a'), mk('b'), mk('c'), mk('b')], jump: mk('j'),
+  bodyRun: [mkBody('a'), mkBody('b'), mkBody('c'), mkBody('b')], bodyJump: mkBody('j'),
   walk: [makeSprite([
     "....KKKKKK....",
     "..KKPPPPPPKK..",
@@ -255,24 +309,80 @@ var SPR = {
   spike: makeSprite(["...KK...", "..KAAK..", "..KAAK..", ".KAEAAK.", ".KAEAAK.", "KAEAAAAK", "KKKKKKKK"])
 };
 
+/* ---------- characters: Chip is pixel art; Rich and Robbo are photo heads (heads/*.png) on Chip's body ---------- */
+var CHARS = [{ id: 'chip', name: 'Chip' }, { id: 'rich', name: 'Rich', src: 'heads/rich.png' }, { id: 'robbo', name: 'Robbo', src: 'heads/robbo.png' }];
+function charById(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i]; return CHARS[0]; }
+function charOk(c) { return c.id === 'chip' || !!c.img; }
+var curChar = store.get('chipdash.char', 'chip');
+CHARS.forEach(function (c) {
+  if (!c.src) return;
+  var im = new Image();
+  im.onload = function () { c.img = im; if (curChar === c.id) {} if (typeof buildSelect === 'function') buildSelect(); };
+  im.src = c.src + '?v=' + encodeURIComponent(SITE_VERSION);
+});
+var HEAD_W = 17, HEAD_H = 18;   /* about 2.3 times a normal head; cosmetic only, the hitbox is Chip's */
+/* c: a 2d context already scaled to logical pixels. cx = centre x, fy = feet y. */
+function drawPlayerOn(c, id, cx, fy, fr, air, tm) {
+  var ch = charById(id);
+  c.imageSmoothingEnabled = false;
+  if (!ch.img) { c.drawImage(air ? SPR.jump : SPR.run[fr % 4], cx - 6, fy - 16); return; }
+  c.drawImage(air ? SPR.bodyJump : SPR.bodyRun[fr % 4], cx - 6, fy - 9);
+  var bob = air ? 0 : ((fr % 2) ? 1 : 0);
+  c.save();
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.translate(cx, fy - 7 - bob);
+  if (air) {
+    /* jumping: full front-on face, looking at the player, with a little wobble */
+    c.rotate(Math.sin(tm * 14) * 0.07);
+    c.drawImage(ch.img, -HEAD_W / 2, -HEAD_H, HEAD_W, HEAD_H);
+  } else {
+    /* running: squashed and leaned so the head seems turned towards the way we run */
+    c.transform(0.76, 0, -0.16, 1, 1.5, 0);
+    c.drawImage(ch.img, -HEAD_W / 2, -HEAD_H, HEAD_W, HEAD_H);
+  }
+  c.restore();
+}
+
 /* ---------- audio ---------- */
-var AC = null, master = null, noiseBuf = null, muted = store.get('chipdash.muted', '0') === '1';
+var AC = null, master = null, noiseBuf = null, silentEl = null, primed = false;
+var muted = store.get('chipdash.muted2', '0') === '1';
+var SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+/* iOS Safari only lets audio start from a real tap (touchend / click / key), so this runs on
+   every one of those until the context is running, and again after any interruption. */
 function audioInit() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   var C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
+  if (!AC) {
+    try {
+      AC = new C();
+      master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
+      var n = AC.sampleRate, nb = AC.createBuffer(1, n, AC.sampleRate), d = nb.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      AC.onstatechange = function () { if (AC && AC.state !== 'running' && !document.hidden) setTimeout(tryResume, 250); };
+    } catch (e) { AC = null; return; }
+  }
+  tryResume();
+  if (!primed && AC) {
+    try { var s0 = AC.createBufferSource(); s0.buffer = AC.createBuffer(1, 1, 22050); s0.connect(AC.destination); s0.start(0); primed = true; } catch (e) {}
+  }
+  /* a silent looping <audio> makes iOS use the playback channel, so the ringer switch doesn't mute the game */
   try {
-    AC = new C();
-    master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
-    var n = AC.sampleRate, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    noiseBuf = b;
-    var s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0);
-    if (AC.state === 'suspended') AC.resume();
-  } catch (e) { AC = null; }
+    if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.05; }
+    if (silentEl.paused) { var pp = silentEl.play(); if (pp && pp.catch) pp.catch(function () {}); }
+  } catch (e) {}
 }
+function tryResume() {
+  if (!AC || AC.state === 'running') return;
+  try { var p = AC.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+}
+function audioOn() { return AC && AC.state === 'running'; }
+['touchend', 'pointerup', 'click', 'keydown', 'mouseup'].forEach(function (ev) {
+  window.addEventListener(ev, function () { if (!audioOn() || !silentEl || silentEl.paused) audioInit(); }, { capture: true, passive: true });
+});
 function tone(f0, f1, dur, type, vol, delay) {
-  if (!AC || muted) return;
+  if (!audioOn() || muted) return;
   var t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
   o.type = type || 'square'; o.frequency.setValueAtTime(f0, t);
   if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -280,7 +390,7 @@ function tone(f0, f1, dur, type, vol, delay) {
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
 function noise(dur, vol, delay) {
-  if (!AC || muted || !noiseBuf) return;
+  if (!audioOn() || muted || !noiseBuf) return;
   var t = AC.currentTime + (delay || 0), s = AC.createBufferSource(), g = AC.createGain();
   s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
@@ -300,6 +410,7 @@ var mus = { on: false, step: 0, next: 0, timer: 0 };
 function nf(n) { return 440 * Math.pow(2, n / 12); }
 function musicTick() {
   if (!AC || !mus.on) return;
+  if (AC.state !== 'running') { mus.next = AC.currentTime + 0.05; return; }
   var dur = Math.max(0.12, 0.2 - 0.012 * G.loop);
   if (mus.next < AC.currentTime - 0.1) mus.next = AC.currentTime + 0.05;
   while (mus.next < AC.currentTime + 0.15) {
@@ -312,10 +423,10 @@ function musicTick() {
     mus.next += dur; mus.step++;
   }
 }
-function musicStart() { if (!AC) return; mus.on = true; mus.step = 0; mus.next = AC.currentTime + 0.05; clearInterval(mus.timer); mus.timer = setInterval(musicTick, 40); }
+function musicStart() { if (!AC) audioInit(); if (!AC) return; mus.on = true; mus.step = 0; mus.next = AC.currentTime + 0.05; clearInterval(mus.timer); mus.timer = setInterval(musicTick, 40); }
 function musicStop() { mus.on = false; clearInterval(mus.timer); }
 function setMuted(m) {
-  muted = m; store.set('chipdash.muted', m ? '1' : '0');
+  muted = m; store.set('chipdash.muted2', m ? '1' : '0');
   $('mute').classList.toggle('off', m);
   if (master) master.gain.value = m ? 0 : 0.5;
 }
@@ -543,6 +654,7 @@ function drawCrate(x, y) {
 function drawScene() {
   var p = P_, i, j, sx;
   var themeI = G.state === 'title' ? 0 : G.loop;
+  ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
   if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * 6 * (shake / 0.3)), Math.round((Math.random() - 0.5) * 6 * (shake / 0.3)));
   drawBackground(themeI);
@@ -566,11 +678,9 @@ function drawScene() {
     }
   }
   /* player */
-  var spr = p.grounded || G.state === 'title' ? SPR.run[Math.floor(p.anim) % 4] : SPR.jump;
-  if (G.state === 'title') spr = SPR.run[Math.floor(p.anim) % 4];
-  var px = Math.round(p.x) - 6 - camX, py = groundY - Math.round(p.y) - 16;
-  if (G.state === 'dead') { ctx.save(); ctx.translate(px + 6, py + 8); ctx.rotate(p.deadT * 9); ctx.drawImage(SPR.jump, -6, -8); ctx.restore(); }
-  else ctx.drawImage(spr, px, py);
+  var pcx = Math.round(p.x) - camX, pfy = groundY - Math.round(p.y), frm = Math.floor(p.anim) % 4;
+  if (G.state === 'dead') { ctx.save(); ctx.translate(pcx, pfy - 8); ctx.rotate(p.deadT * 9); drawPlayerOn(ctx, curChar, 0, 8, 0, true, time); ctx.restore(); }
+  else drawPlayerOn(ctx, curChar, pcx, pfy, frm, G.state === 'play' && !p.grounded, time);
   for (i = 0; i < parts.length; i++) { var q = parts[i]; rect(Math.round(q.x) - camX, groundY - Math.round(q.y), q.s, q.s, q.c); }
   ctx.restore();
 }
@@ -622,11 +732,12 @@ function showOver() {
     pendingEntry = q ? { m: m } : null;
     $('nameBox').classList.toggle('hidden', !q);
     $('nbMsg').textContent = list.length && m > list[0].m ? 'New top score!' : 'You made the top 5!';
-    if (q) $('nameIn').value = cleanName(store.get('chipdash.name', ''));
+    if (q) $('nameIn').value = cleanName(store.get('chipdash.name.' + curChar, '')) || charById(curChar).name;
     renderTable($('tblOver'), list);
     refreshBest(list);
     if (isBest) { bestM = m; }
   });
+  $('asLine').textContent = 'PLAYING AS ' + charById(curChar).name.toUpperCase();
   $('status2').textContent = '';
   $('challenge').parentNode.classList.toggle('hidden', m < 1);
   $('over').classList.remove('hidden');
@@ -634,14 +745,15 @@ function showOver() {
 }
 function saveScore() {
   if (!pendingEntry) return Promise.resolve();
-  var n = cleanName($('nameIn').value) || 'Player', e = { n: n, m: pendingEntry.m, t: Date.now() };
-  store.set('chipdash.name', n); pendingEntry = null; savedT = e.t;
+  var n = cleanName($('nameIn').value) || 'Player', e = { n: n, m: pendingEntry.m, t: Date.now(), c: curChar };
+  store.set('chipdash.name', n); store.set('chipdash.name.' + curChar, n); pendingEntry = null; savedT = e.t;
   $('nameBox').classList.add('hidden');
   if ($('nameIn') === document.activeElement) $('nameIn').blur();
   return Scores.submit(e).then(function (list) { overList = list; renderTable($('tblOver'), list, e.t); refreshBest(list); });
 }
 function startGame() {
   audioInit(); SFX.click();
+  $('select').classList.add('hidden'); $('how').classList.add('hidden');
   reset();
   G.state = 'play'; G.paused = false;
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('paused').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -654,6 +766,48 @@ function updateHud() {
   var m = Math.floor(G.dist);
   if (m !== lastHud) { lastHud = m; $('dist').innerHTML = m + '<small> m</small>'; $('loopTag').textContent = G.loop > 0 ? 'Loop ' + (G.loop + 1) : ''; }
 }
+function toTitle() {
+  reset(); G.state = 'title'; pits = []; crates = []; spikes = []; beams = []; plats = []; walkers = []; flyers = [];
+  cursor = 1e9; titleX = 0; parts = [];
+  $('hud').classList.add('hidden'); $('over').classList.add('hidden');
+}
+var previews = [];
+function buildSelect() {
+  var box = $('cards'); if (!box) return;
+  box.textContent = ''; previews = [];
+  CHARS.forEach(function (ch, i) {
+    if (!charOk(ch)) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pc ui' + (ch.id === curChar ? ' sel' : ''); b.setAttribute('data-id', ch.id);
+    var c = document.createElement('canvas'); c.width = 36 * 4; c.height = 36 * 4;
+    var n = document.createElement('span'); n.textContent = ch.name;
+    var k = document.createElement('small'); k.textContent = ch.id === 'chip' ? 'The original' : 'Big head';
+    b.appendChild(c); b.appendChild(n); b.appendChild(k); box.appendChild(b);
+    b.addEventListener('click', function () { pickChar(ch.id); });
+    previews.push({ c: c, id: ch.id });
+  });
+}
+function drawPreviews(now) {
+  if ($('select').classList.contains('hidden')) return;
+  var air = Math.floor(now / 1100) % 2 === 1, fr = Math.floor(now / 110) % 4;
+  previews.forEach(function (pv) {
+    var x = pv.c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#2a2140'; x.fillRect(0, 0, pv.c.width, pv.c.height);
+    x.setTransform(4, 0, 0, 4, 0, 0);
+    x.fillStyle = '#3fa34d'; x.fillRect(0, 31, 36, 2); x.fillStyle = '#8a5a2b'; x.fillRect(0, 33, 36, 3);
+    drawPlayerOn(x, pv.id, 18, air ? 24 : 31, fr, air, now / 1000);
+  });
+}
+function pickChar(id) {
+  curChar = id; store.set('chipdash.char', id);
+  startGame();
+}
+function goSelect() {
+  if (G.state === 'dead') toTitle();
+  if (!charOk(charById(curChar))) curChar = 'chip';
+  buildSelect();
+  $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('select').classList.remove('hidden');
+}
+function showHow() { $('how').classList.remove('hidden'); }
+function closeHow() { $('how').classList.add('hidden'); store.set('chipdash.seen', '1'); }
 function runAgain() {
   if (performance.now() - overAt < 450) return;
   saveScore().then(startGame);
@@ -677,7 +831,7 @@ window.addEventListener('pointerdown', function (e) {
   audioInit();
   if (G.paused) { resume(); return; }
   if (onUI(e.target)) return;
-  if (G.state === 'title') { startGame(); return; }
+  if (G.state === 'title') { if (!$('title').classList.contains('hidden') && $('how').classList.contains('hidden')) goSelect(); return; }
   if (G.state === 'play') { input.count++; press(); }
 }, { passive: true });
 function up() { input.count = Math.max(0, input.count - 1); if (input.count === 0) release(); }
@@ -695,19 +849,30 @@ window.addEventListener('keydown', function (e) {
     e.preventDefault(); audioInit();
     if (e.repeat) return;
     if (G.paused) { resume(); return; }
-    if (G.state === 'title') startGame();
+    if (!$('how').classList.contains('hidden')) closeHow();
+    else if (!$('select').classList.contains('hidden')) pickChar(curChar);
+    else if (G.state === 'title') startGame();
     else if (G.state === 'dead' && G.overShown) runAgain();
     else if (G.state === 'play') { keyDown = true; press(); }
   } else if (k === 'm' || k === 'M') { setMuted(!muted); }
+  else if (!$('select').classList.contains('hidden') && (k === '1' || k === '2' || k === '3')) { var av = CHARS.filter(charOk), pc = av[parseInt(k, 10) - 1]; if (pc) pickChar(pc.id); }
 });
 window.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (keyDown) { keyDown = false; if (input.count === 0) release(); } } });
 function pause() { if (G.state === 'play' && !G.paused) { G.paused = true; $('paused').classList.remove('hidden'); musicStop(); input.held = false; input.count = 0; } }
 function resume() { G.paused = false; $('paused').classList.add('hidden'); last = performance.now(); musicStart(); }
-document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else checkSiteVersion(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { pause(); if (silentEl) silentEl.pause(); }
+  else { checkSiteVersion(); tryResume(); }
+});
 window.addEventListener('blur', pause);
 
 $('mute').addEventListener('click', function (e) { e.stopPropagation(); audioInit(); setMuted(!muted); if (!muted) SFX.click(); });
-$('play').addEventListener('click', function () { if (G.state === 'title') startGame(); });
+$('play').addEventListener('click', function () { audioInit(); if (G.state === 'title') goSelect(); });
+$('howBtn').addEventListener('click', function () { audioInit(); showHow(); });
+$('selHow').addEventListener('click', showHow);
+$('howOk').addEventListener('click', closeHow);
+$('selBack').addEventListener('click', function () { $('select').classList.add('hidden'); $('title').classList.remove('hidden'); });
+$('changeBtn').addEventListener('click', function () { audioInit(); goSelect(); });
 $('again').addEventListener('click', runAgain);
 $('saveBtn').addEventListener('click', function () { audioInit(); SFX.click(); saveScore(); });
 $('share').addEventListener('click', function () { shareLink(PAGE_URL, 'Chip Dash: a free retro runner. Tap to hop, hold to leap.', $('status')); });
@@ -721,7 +886,8 @@ function resize() {
   var dpr = window.devicePixelRatio || 1, cw = Math.round(window.innerWidth * dpr), ch = Math.round(window.innerHeight * dpr);
   S = Math.max(1, Math.floor(Math.min(cw / MINW, ch / MINH)));
   W = Math.ceil(cw / S); H = Math.ceil(ch / S);
-  cv.width = W; cv.height = H;
+  K = (cw * ch <= 4200000) ? S : 1;
+  cv.width = W * K; cv.height = H * K;
   cv.style.width = (W * S / dpr) + 'px'; cv.style.height = (H * S / dpr) + 'px';
   groundY = H <= 220 ? H - 40 : Math.round(H * 0.62);
   PX = Math.round(W * 0.25);
@@ -738,7 +904,7 @@ function frame(now) {
     for (var i = 0; i < n; i++) step(sd);
     if (G.state === 'play') updateHud();
   }
-  drawScene();
+  drawScene(); drawPreviews(now);
   requestAnimationFrame(frame);
 }
 
@@ -773,6 +939,9 @@ $('mute').classList.toggle('off', muted);
 parseChallenge();
 loadTitle();
 checkSiteVersion();
+if (!charOk(charById(curChar))) curChar = 'chip';
+buildSelect();
+if (store.get('chipdash.seen', '0') !== '1') showHow();
 last = performance.now();
 requestAnimationFrame(frame);
 /*TEST_HOOK*/
