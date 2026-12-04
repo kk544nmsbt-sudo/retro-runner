@@ -164,7 +164,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
           <h3 class="ok">Safe</h3>
           <p>The <b>tops</b> of crates and the wooden planks. You can land on them, run along them and drop off the end. Running into the <b>side</b> of a crate ends your run.</p>
           <h3>Shout outs</h3>
-          <p>Every <b>10th jump</b> your runner shouts one of their sayings.</p>
+          <p>Every <b>5th jump</b> your runner shouts one of their sayings.</p>
           <h3>Score</h3>
           <p>Your score is the <b>metres</b> you run. Each loop of the level is faster and busier.</p>
         </div>
@@ -177,7 +177,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-7";
+var SITE_VERSION = "2026-12-04-8";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -324,34 +324,39 @@ var CHARS = [
   { id: 'jen', name: 'Jen', src: 'heads/jen.png', says: ['Come on Utd!', "I'll have a G&T Dave!"] },
   { id: 'liz', name: 'Liz', src: 'heads/liz.png', says: ['Oi weed!', 'One for the road!'] }
 ];
-/* every 10th jump the runner shouts one of their own lines: speech bubble + the phone's voice */
-var sayVoice = null, speechPrimed = false;
-function pickVoice() {
-  try { var vs = window.speechSynthesis.getVoices(); sayVoice = vs.filter(function (v) { return /en[-_]GB/i.test(v.lang); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null; } catch (e) {}
+/* every 5th jump the runner shouts one of their own lines: speech bubble + the phone's voice */
+var voiceBufs = {}, voicesLoading = false;
+function loadVoices() {
+  if (voicesLoading || !AC || !window.fetch) return;
+  voicesLoading = true;
+  CHARS.forEach(function (c) {
+    (c.says || []).forEach(function (_, i) {
+      var key = c.id + '-' + i;
+      fetch('voices/' + key + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
+        AC.decodeAudioData(ab, function (buf) { voiceBufs[key] = buf; }, function () {});
+      }).catch(function () {});
+    });
+  });
 }
-if (window.speechSynthesis) { try { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
-function primeSpeech() {
-  if (speechPrimed || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-  speechPrimed = true;
-  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
-}
-function speak(t) {
-  if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+function playVoice(key) {
+  var buf = voiceBufs[key];
+  if (muted || !AC || !master || !buf) return;
   try {
-    window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; if (sayVoice) u.voice = sayVoice; u.rate = 1.05; u.pitch = 1.1;
-    window.speechSynthesis.speak(u);
+    if (playVoice.cur) { try { playVoice.cur.stop(); } catch (e) {} }
+    var s = AC.createBufferSource(), g = AC.createGain();
+    s.buffer = buf; g.gain.value = 1.6; s.connect(g); g.connect(master); s.start(AC.currentTime + 0.01);
+    playVoice.cur = s;
   } catch (e) {}
 }
 var bubble = { text: '', t: 0 };
 function onJump() {
   G.jumps = (G.jumps || 0) + 1;
-  if (G.jumps % 10 !== 0) return;
+  if (G.jumps % 5 !== 0) return;
   var ls = charById(curChar).says || [];
   if (!ls.length) return;
-  var line = ls[Math.floor(Math.random() * ls.length)];
-  bubble.text = line; bubble.t = 1.5;
-  setTimeout(function () { speak(line); }, 0);
+  var li = Math.floor(Math.random() * ls.length);
+  bubble.text = ls[li]; bubble.t = 1.5;
+  playVoice(curChar + '-' + li);
 }
 function charById(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i]; return CHARS[0]; }
 function charOk(c) { return c.id === 'chip' || !!c.img; }
@@ -393,7 +398,6 @@ var SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAf
 /* iOS Safari only lets audio start from a real tap (touchend / click / key), so this runs on
    every one of those until the context is running, and again after any interruption. */
 function audioInit() {
-  primeSpeech();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   var C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
@@ -407,6 +411,7 @@ function audioInit() {
       AC.onstatechange = function () { if (AC && AC.state !== 'running' && !document.hidden) setTimeout(tryResume, 250); };
     } catch (e) { AC = null; return; }
   }
+  loadVoices();
   tryResume();
   if (!primed && AC) {
     try { var s0 = AC.createBufferSource(); s0.buffer = AC.createBuffer(1, 1, 22050); s0.connect(AC.destination); s0.start(0); primed = true; } catch (e) {}
@@ -471,7 +476,7 @@ function musicStart() { if (!AC) audioInit(); if (!AC) return; mus.on = true; mu
 function musicStop() { mus.on = false; clearInterval(mus.timer); }
 function setMuted(m) {
   muted = m; store.set('chipdash.muted2', m ? '1' : '0');
-  if (m && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  if (m && playVoice.cur) { try { playVoice.cur.stop(); } catch (e) {} }
   $('mute').classList.toggle('off', m);
   if (master) master.gain.value = m ? 0 : 0.5;
 }
