@@ -64,7 +64,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 .tbl li .nm{text-transform:uppercase}
 .cards{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap}
 .pc{font:inherit;color:var(--cream);background:rgba(255,255,255,.07);border:.25em solid #5c5c75;padding:.6em .8em .5em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.4em;touch-action:manipulation;text-transform:uppercase;letter-spacing:.08em;min-width:0}
-.pc canvas{display:block;width:calc(var(--u)*8);height:calc(var(--u)*8);image-rendering:auto;position:static}
+.pc canvas{display:block;width:calc(var(--u)*7);height:calc(var(--u)*7);image-rendering:auto;position:static}
 .pc.sel{border-color:var(--yel);background:rgba(244,197,66,.18)}
 .pc:active{transform:translateY(.2em)}
 .pc small{font-size:.8em;color:#a6e0ff;text-transform:none;letter-spacing:.02em}
@@ -78,7 +78,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 .tbl li{padding:.1em .4em}
 .tbl .off{color:#8f8fa3;font-size:.9em;text-align:center;padding:.2em}
 .ci{display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;text-align:center;font-size:.75em;color:#1a1423;border-radius:50%;flex:none;align-self:center}
-.ci.chip{background:#f4c542}.ci.rich{background:#2fb5a8}.ci.robbo{background:#f08a24}.ci.jen{background:#b58be0}
+.ci.chip{background:#f4c542}.ci.rich{background:#2fb5a8}.ci.robbo{background:#f08a24}.ci.jen{background:#b58be0}.ci.liz{background:#3fa34d}
 @media (max-height:460px){.how{font-size:.82em;line-height:1.3}.how p{margin:0 0 .45em}.panel{padding-top:calc(var(--sat) + 2.6em)}}
 @media (max-height:340px){.card{padding:.7em 1em;gap:.6em 1.4em}.col{gap:.5em}}
 </style>
@@ -163,6 +163,8 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
           <p>Pits, spikes, the <b>sides</b> of crates, beetles and bats. Hanging spiked logs too: <b>run under them, don't jump</b>.</p>
           <h3 class="ok">Safe</h3>
           <p>The <b>tops</b> of crates and the wooden planks. You can land on them, run along them and drop off the end. Running into the <b>side</b> of a crate ends your run.</p>
+          <h3>Shout outs</h3>
+          <p>Every <b>10th jump</b> your runner shouts one of their sayings.</p>
           <h3>Score</h3>
           <p>Your score is the <b>metres</b> you run. Each loop of the level is faster and busier.</p>
         </div>
@@ -175,7 +177,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-6";
+var SITE_VERSION = "2026-12-04-7";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -315,7 +317,42 @@ var SPR = {
 };
 
 /* ---------- characters: Chip is pixel art; Rich and Robbo are photo heads (heads/*.png) on Chip's body ---------- */
-var CHARS = [{ id: 'chip', name: 'Chip' }, { id: 'rich', name: 'Rich', src: 'heads/rich.png' }, { id: 'robbo', name: 'Robbo', src: 'heads/robbo.png' }, { id: 'jen', name: 'Jen', src: 'heads/jen.png' }];
+var CHARS = [
+  { id: 'chip', name: 'Chip', says: ['Wait for me!'] },
+  { id: 'rich', name: 'Rich', src: 'heads/rich.png', says: ['Mighty Blues!', 'I fucking hate Liverpool!'] },
+  { id: 'robbo', name: 'Robbo', src: 'heads/robbo.png', says: ['Come on the Black Cats!', 'I fucking hate Newcastle!'] },
+  { id: 'jen', name: 'Jen', src: 'heads/jen.png', says: ['Come on Utd!', "I'll have a G&T Dave!"] },
+  { id: 'liz', name: 'Liz', src: 'heads/liz.png', says: ['Oi weed!', 'One for the road!'] }
+];
+/* every 10th jump the runner shouts one of their own lines: speech bubble + the phone's voice */
+var sayVoice = null, speechPrimed = false;
+function pickVoice() {
+  try { var vs = window.speechSynthesis.getVoices(); sayVoice = vs.filter(function (v) { return /en[-_]GB/i.test(v.lang); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null; } catch (e) {}
+}
+if (window.speechSynthesis) { try { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+function primeSpeech() {
+  if (speechPrimed || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  speechPrimed = true;
+  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
+}
+function speak(t) {
+  if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; if (sayVoice) u.voice = sayVoice; u.rate = 1.05; u.pitch = 1.1;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+var bubble = { text: '', t: 0 };
+function onJump() {
+  G.jumps = (G.jumps || 0) + 1;
+  if (G.jumps % 10 !== 0) return;
+  var ls = charById(curChar).says || [];
+  if (!ls.length) return;
+  var line = ls[Math.floor(Math.random() * ls.length)];
+  bubble.text = line; bubble.t = 1.5;
+  setTimeout(function () { speak(line); }, 0);
+}
 function charById(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i]; return CHARS[0]; }
 function charOk(c) { return c.id === 'chip' || !!c.img; }
 var curChar = store.get('chipdash.char', 'chip');
@@ -356,6 +393,7 @@ var SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAf
 /* iOS Safari only lets audio start from a real tap (touchend / click / key), so this runs on
    every one of those until the context is running, and again after any interruption. */
 function audioInit() {
+  primeSpeech();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   var C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
@@ -433,6 +471,7 @@ function musicStart() { if (!AC) audioInit(); if (!AC) return; mus.on = true; mu
 function musicStop() { mus.on = false; clearInterval(mus.timer); }
 function setMuted(m) {
   muted = m; store.set('chipdash.muted2', m ? '1' : '0');
+  if (m && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   $('mute').classList.toggle('off', m);
   if (master) master.gain.value = m ? 0 : 0.5;
 }
@@ -474,7 +513,7 @@ function reset() {
   pits = []; crates = []; spikes = []; beams = []; plats = []; walkers = []; flyers = []; parts = []; secs = [];
   cursor = 12 * TILE; secIdx = 0; genLoop = 0;
   P_ = { x: 0, y: 0, vy: 0, grounded: true, coy: 0, buf: 0, jt: 0, cut: true, anim: 0, wasAir: false, deadT: 0 };
-  G.runT = 0; G.loop = 0; G.speed = BASE_SPEED; G.target = BASE_SPEED; G.dist = 0; lastMilestone = 0; shake = 0;
+  G.runT = 0; G.jumps = 0; bubble.t = 0; G.loop = 0; G.speed = BASE_SPEED; G.target = BASE_SPEED; G.dist = 0; lastMilestone = 0; shake = 0;
   camX = 0; input.held = false; input.count = 0; input.pressAt = -9;
   ensureLevel();
 }
@@ -523,7 +562,7 @@ function step(dt) {
     p.buf -= dt;
     if (p.grounded) p.coy = COYOTE; else p.coy -= dt;
     if (p.buf > 0 && p.coy > 0) {
-      p.vy = JUMP_V; p.grounded = false; p.coy = 0; p.buf = 0; p.jt = 0; p.cut = false; SFX.jump();
+      p.vy = JUMP_V; p.grounded = false; p.coy = 0; p.buf = 0; p.jt = 0; p.cut = false; SFX.jump(); onJump();
       dust(p.x - 2, 0, 3, 40);
     }
     if (!p.grounded) {
@@ -543,6 +582,7 @@ function step(dt) {
       } else p.grounded = false;
     } else p.grounded = false;
     p.anim += dt * (G.speed / 104) * 10;
+    if (bubble.t > 0) bubble.t -= dt;
 
     /* hazards */
     var bx0 = p.x - PHW, bx1 = p.x + PHW, by0 = p.y + 1, by1 = p.y + PH - 1, dead = false, i2;
@@ -687,6 +727,16 @@ function drawScene() {
   var pcx = Math.round(p.x) - camX, pfy = groundY - Math.round(p.y), frm = Math.floor(p.anim) % 4;
   if (G.state === 'dead') { ctx.save(); ctx.translate(pcx, pfy - 8); ctx.rotate(p.deadT * 9); drawPlayerOn(ctx, curChar, 0, 8, 0, true, time); ctx.restore(); }
   else drawPlayerOn(ctx, curChar, pcx, pfy, frm, G.state === 'play' && !p.grounded, time);
+  if (bubble.t > 0 && G.state === 'play') {
+    ctx.font = 'bold 6px monospace'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '0px'; } catch (e) {}
+    var tw = Math.ceil(ctx.measureText(bubble.text).width), bw2 = tw + 8, bh2 = 11;
+    var bx2 = Math.max(2, Math.min(W - bw2 - 2, pcx + 4)), by2 = Math.max(2, pfy - 24 - bh2 - 8);
+    rect(bx2, by2, bw2, bh2, '#1a1423'); rect(bx2 + 1, by2 + 1, bw2 - 2, bh2 - 2, '#fff8e8');
+    rect(bx2 - 1 + 1, by2 + 1, 1, bh2 - 2, '#1a1423');
+    var tx2 = Math.max(bx2 + 2, Math.min(bx2 + bw2 - 6, pcx + 2));
+    rect(tx2, by2 + bh2 - 1, 4, 2, '#fff8e8'); rect(tx2 - 1, by2 + bh2, 1, 3, '#1a1423'); rect(tx2, by2 + bh2 + 1, 2, 2, '#fff8e8'); rect(tx2 + 2, by2 + bh2 + 1, 1, 2, '#1a1423'); rect(tx2, by2 + bh2 + 3, 2, 1, '#1a1423');
+    ctx.fillStyle = '#1a1423'; ctx.fillText(bubble.text, bx2 + 4, by2 + bh2 / 2 + 0.5);
+  }
   for (i = 0; i < parts.length; i++) { var q = parts[i]; rect(Math.round(q.x) - camX, groundY - Math.round(q.y), q.s, q.s, q.c); }
   ctx.restore();
 }
@@ -925,7 +975,7 @@ window.addEventListener('keydown', function (e) {
     else if (G.state === 'dead' && G.overShown) runAgain();
     else if (G.state === 'play') { keyDown = true; press(); }
   } else if (k === 'm' || k === 'M') { setMuted(!muted); }
-  else if (!$('select').classList.contains('hidden') && (k >= '1' && k <= '4' && k.length === 1)) { var av = CHARS.filter(charOk), pc = av[parseInt(k, 10) - 1]; if (pc) pickChar(pc.id); }
+  else if (!$('select').classList.contains('hidden') && (k >= '1' && k <= '5' && k.length === 1)) { var av = CHARS.filter(charOk), pc = av[parseInt(k, 10) - 1]; if (pc) pickChar(pc.id); }
 });
 window.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (keyDown) { keyDown = false; if (input.count === 0) release(); } } });
 function pause() { if (G.state === 'play' && !G.paused) { G.paused = true; $('paused').classList.remove('hidden'); musicStop(); input.held = false; input.count = 0; } }
