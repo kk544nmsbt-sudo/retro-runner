@@ -177,7 +177,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-8";
+var SITE_VERSION = "2026-12-04-9";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -330,21 +330,21 @@ function loadVoices() {
   if (voicesLoading || !AC || !window.fetch) return;
   voicesLoading = true;
   CHARS.forEach(function (c) {
-    (c.says || []).forEach(function (_, i) {
-      var key = c.id + '-' + i;
+    (c.says || []).concat(['die']).forEach(function (_, i, arr) { if (i === arr.length - 1) i = -1;
+      var key = i < 0 ? c.id + '-die' : c.id + '-' + i;
       fetch('voices/' + key + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
         AC.decodeAudioData(ab, function (buf) { voiceBufs[key] = buf; }, function () {});
       }).catch(function () {});
     });
   });
 }
-function playVoice(key) {
+function playVoice(key, delay) {
   var buf = voiceBufs[key];
   if (muted || !AC || !master || !buf) return;
   try {
     if (playVoice.cur) { try { playVoice.cur.stop(); } catch (e) {} }
     var s = AC.createBufferSource(), g = AC.createGain();
-    s.buffer = buf; g.gain.value = 1.6; s.connect(g); g.connect(master); s.start(AC.currentTime + 0.01);
+    s.buffer = buf; g.gain.value = 1.6; s.connect(g); g.connect(master); s.start(AC.currentTime + 0.01 + (delay || 0));
     playVoice.cur = s;
   } catch (e) {}
 }
@@ -558,6 +558,7 @@ function release() { input.held = false; }
 
 /* ---------- simulation ---------- */
 function step(dt) {
+  if (bubble.t > 0) bubble.t -= dt;
   var p = P_;
   time += dt;
   if (G.state === 'play') {
@@ -587,7 +588,6 @@ function step(dt) {
       } else p.grounded = false;
     } else p.grounded = false;
     p.anim += dt * (G.speed / 104) * 10;
-    if (bubble.t > 0) bubble.t -= dt;
 
     /* hazards */
     var bx0 = p.x - PHW, bx1 = p.x + PHW, by0 = p.y + 1, by1 = p.y + PH - 1, dead = false, i2;
@@ -632,7 +632,7 @@ function dust(x, y, n, sp) {
 }
 function die() {
   G.state = 'dead'; G.overShown = false; var p = P_;
-  p.vy = 240; p.deadT = 0; shake = 0.3; input.held = false; musicStop(); SFX.die();
+  p.vy = 240; p.deadT = 0; shake = 0.3; input.held = false; musicStop(); SFX.die(); bubble.text = 'Oh fuck!'; bubble.t = 1.5; playVoice(curChar + '-die', 0.12);
   var cols = ['#f4c542', '#f08a24', '#fff8e8', '#2fb5a8', '#d9433b'];
   for (var i = 0; i < 22; i++) parts.push({ x: p.x, y: p.y + 8, vx: (Math.random() - 0.5) * 200, vy: Math.random() * 200 + 40, life: 0.8 + Math.random() * 0.4, c: cols[i % 5], s: 2 + (i % 2) });
   G.final = Math.floor(G.dist);
@@ -732,7 +732,7 @@ function drawScene() {
   var pcx = Math.round(p.x) - camX, pfy = groundY - Math.round(p.y), frm = Math.floor(p.anim) % 4;
   if (G.state === 'dead') { ctx.save(); ctx.translate(pcx, pfy - 8); ctx.rotate(p.deadT * 9); drawPlayerOn(ctx, curChar, 0, 8, 0, true, time); ctx.restore(); }
   else drawPlayerOn(ctx, curChar, pcx, pfy, frm, G.state === 'play' && !p.grounded, time);
-  if (bubble.t > 0 && G.state === 'play') {
+  if (bubble.t > 0 && (G.state === 'play' || G.state === 'dead')) {
     ctx.font = 'bold 6px monospace'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '0px'; } catch (e) {}
     var tw = Math.ceil(ctx.measureText(bubble.text).width), bw2 = tw + 8, bh2 = 11;
     var bx2 = Math.max(2, Math.min(W - bw2 - 2, pcx + 4)), by2 = Math.max(2, pfy - 24 - bh2 - 8);
