@@ -177,7 +177,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-11";
+var SITE_VERSION = "2026-12-04-12";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -332,7 +332,7 @@ function loadVoices() {
   CHARS.forEach(function (c) {
     (c.says || []).concat(['die']).forEach(function (_, i, arr) { if (i === arr.length - 1) i = -1;
       var key = i < 0 ? c.id + '-die' : c.id + '-' + i;
-      fetch('voices/' + key + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
+      fetch('voices/' + key + '.mp3?v=' + SITE_VERSION, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
         AC.decodeAudioData(ab, function (buf) { voiceBufs[key] = buf; }, function () {});
       }).catch(function () {});
     });
