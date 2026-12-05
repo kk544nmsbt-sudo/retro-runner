@@ -62,9 +62,9 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 #status{min-height:1.2em;font-size:.9em;color:var(--teal)}
 #bestTag,#bestLine,#finalBest,#finalM,#dist,.tbl li .mm,.chal{text-transform:none}
 .tbl li .nm{text-transform:uppercase}
-.cards{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap}
+.cards{display:flex;gap:.5em;justify-content:center;flex-wrap:wrap}
 .pc{font:inherit;color:var(--cream);background:rgba(255,255,255,.07);border:.25em solid #5c5c75;padding:.6em .8em .5em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.4em;touch-action:manipulation;text-transform:uppercase;letter-spacing:.08em;min-width:0}
-.pc canvas{display:block;width:calc(var(--u)*7);height:calc(var(--u)*7);image-rendering:auto;position:static}
+.pc canvas{display:block;width:calc(var(--u)*6);height:calc(var(--u)*6);image-rendering:auto;position:static}
 .pc.sel{border-color:var(--yel);background:rgba(244,197,66,.18)}
 .pc:active{transform:translateY(.2em)}
 .pc small{font-size:.8em;color:#a6e0ff;text-transform:none;letter-spacing:.02em}
@@ -78,7 +78,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 .tbl li{padding:.1em .4em}
 .tbl .off{color:#8f8fa3;font-size:.9em;text-align:center;padding:.2em}
 .ci{display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;text-align:center;font-size:.75em;color:#1a1423;border-radius:50%;flex:none;align-self:center}
-.ci.chip{background:#f4c542}.ci.rich{background:#2fb5a8}.ci.robbo{background:#f08a24}.ci.jen{background:#b58be0}.ci.liz{background:#3fa34d}
+.ci.chip{background:#f4c542}.ci.rich{background:#2fb5a8}.ci.robbo{background:#f08a24}.ci.jen{background:#b58be0}.ci.liz{background:#3fa34d}.ci.katrina{background:#5aa9e6}
 @media (max-height:460px){.how{font-size:.82em;line-height:1.3}.how p{margin:0 0 .45em}.panel{padding-top:calc(var(--sat) + 2.6em)}}
 @media (max-height:340px){.card{padding:.7em 1em;gap:.6em 1.4em}.col{gap:.5em}}
 </style>
@@ -177,7 +177,7 @@ h2{margin:0;font-size:calc(var(--u)*2.4);line-height:1;color:var(--yel);text-sha
 <div id="paused" class="panel hidden"><div class="card"><div class="col"><h2>Paused</h2><div class="sub">Tap to carry on</div></div></div></div>
 
 <script>
-var SITE_VERSION = "2026-12-04-12";
+var SITE_VERSION = "2026-12-05-1";
 var PAGE_URL = "https://kk544nmsbt-sudo.github.io/retro-runner/";
 (function () {
 'use strict';
@@ -322,7 +322,8 @@ var CHARS = [
   { id: 'rich', name: 'Rich', src: 'heads/rich.png', says: ['Mighty Blues!', 'I fucking hate Liverpool!'] },
   { id: 'robbo', name: 'Robbo', src: 'heads/robbo.png', says: ['Come on the Black Cats!', 'I fucking hate Newcastle!'] },
   { id: 'jen', name: 'Jen', src: 'heads/jen.png', says: ['Come on United!', "I'll have a gin and tonic Dave!"] },
-  { id: 'liz', name: 'Liz', src: 'heads/liz.png', says: ['Oi weed!', 'One for the road!'] }
+  { id: 'liz', name: 'Liz', src: 'heads/liz.png', says: ['Oi weed!', 'One for the road!'] },
+  { id: 'katrina', name: 'Katrina', src: 'heads/katrina.png', says: ['Fuck offfffff!', 'Hughie is such a wanker!'], die: "I'm so pissed!" }
 ];
 /* every 5th jump the runner shouts one of their own lines: speech bubble + the phone's voice */
 var voiceBufs = {}, voicesLoading = false;
@@ -355,8 +356,8 @@ function onJump() {
   var ls = charById(curChar).says || [];
   if (!ls.length) return;
   var li = Math.floor(Math.random() * ls.length);
-  bubble.text = ls[li]; bubble.t = 1.5;
-  playVoice(curChar + '-' + li);
+  var vk = curChar + '-' + li; bubble.text = ls[li]; bubble.t = (voiceBufs[vk] && voiceBufs[vk].duration + 0.3) || 1.5;
+  playVoice(vk);
 }
 function charById(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i]; return CHARS[0]; }
 function charOk(c) { return c.id === 'chip' || !!c.img; }
@@ -632,7 +633,7 @@ function dust(x, y, n, sp) {
 }
 function die() {
   G.state = 'dead'; G.overShown = false; var p = P_;
-  p.vy = 240; p.deadT = 0; shake = 0.3; input.held = false; musicStop(); SFX.die(); bubble.text = 'Oh fuck!'; bubble.t = 1.5; playVoice(curChar + '-die', 0.12);
+  p.vy = 240; p.deadT = 0; shake = 0.3; input.held = false; musicStop(); SFX.die(); var dline = charById(curChar).die || 'Oh fuck!'; bubble.text = dline; bubble.t = 1.8; playVoice(curChar + '-die', 0.12);
   var cols = ['#f4c542', '#f08a24', '#fff8e8', '#2fb5a8', '#d9433b'];
   for (var i = 0; i < 22; i++) parts.push({ x: p.x, y: p.y + 8, vx: (Math.random() - 0.5) * 200, vy: Math.random() * 200 + 40, life: 0.8 + Math.random() * 0.4, c: cols[i % 5], s: 2 + (i % 2) });
   G.final = Math.floor(G.dist);
@@ -980,7 +981,7 @@ window.addEventListener('keydown', function (e) {
     else if (G.state === 'dead' && G.overShown) runAgain();
     else if (G.state === 'play') { keyDown = true; press(); }
   } else if (k === 'm' || k === 'M') { setMuted(!muted); }
-  else if (!$('select').classList.contains('hidden') && (k >= '1' && k <= '5' && k.length === 1)) { var av = CHARS.filter(charOk), pc = av[parseInt(k, 10) - 1]; if (pc) pickChar(pc.id); }
+  else if (!$('select').classList.contains('hidden') && (k >= '1' && k <= '6' && k.length === 1)) { var av = CHARS.filter(charOk), pc = av[parseInt(k, 10) - 1]; if (pc) pickChar(pc.id); }
 });
 window.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (keyDown) { keyDown = false; if (input.count === 0) release(); } } });
 function pause() { if (G.state === 'play' && !G.paused) { G.paused = true; $('paused').classList.remove('hidden'); musicStop(); input.held = false; input.count = 0; } }
